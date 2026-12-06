@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import page_head with context %}
+{% block title %}Сабақ кестесі{% endblock %}
+{% block content %}
+{% call page_head('Оқу', 'Сабақ кестесі', 'Апталық кесте. Кабинетке басқанда Smart Navigator жолды көрсетеді.') %}
+  <div class="filter-bar">{% for c in classes %}<a href="{{ url_for('academic.schedule', class_id=c.id) }}" class="{{ 'active' if c.id == class_id }}">{{ c.name }}</a>{% endfor %}</div>
+{% endcall %}
+
+<div class="sched-grid">
+  {% for wd, name in weekdays.items() %}
+  <div class="glass sched-day reveal {{ 'today' if wd == today_wd }}">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h6 class="m-0 display-font">{{ name }}</h6>{% if wd == today_wd %}<span class="chip dot" style="--c: var(--cyan)">Бүгін</span>{% endif %}
+    </div>
+    {% for l in grid[wd] %}
+    <div class="lesson" style="--c: {{ l.color }}">
+      <span class="no">{{ l.lesson_no }}</span>
+      <div class="flex-grow-1" style="min-width: 0">
+        <div class="fw-semibold small"><i class="bi {{ l.icon }} me-1" style="color: {{ l.color }}"></i>{{ l.subject }}</div>
+        <div class="t">{{ times[l.lesson_no] }} · <a href="{{ url_for('campus.navigator', to=l.room) }}" title="Картадан көру"><i class="bi bi-geo-alt"></i>{{ l.room }}</a></div>
+        <div class="t text-truncate">{{ l.teacher }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+<p class="small muted mt-3"><span class="badge-demo">DEMO</span> Кесте автоматты түрде құрылған мысал деректер.</p>
+{% endblock %}

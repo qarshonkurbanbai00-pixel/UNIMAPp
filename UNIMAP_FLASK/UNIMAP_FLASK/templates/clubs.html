@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, page_head with context %}
+{% block title %}Үйірмелер{% endblock %}
+{% block content %}
+{{ page_head('Мектеп әлемі', 'Үйірмелер', 'Жазылу ' ~ me.full_name ~ ' атынан сақталады. Орын саны шектеулі.') }}
+<div class="row g-3">
+  {% for c in clubs %}
+  {% set pct = (c.members * 100 / c.capacity)|round|int %}
+  <div class="col-md-6 col-xl-4">
+    <div class="glass hover pad h-100 d-flex flex-column gap-3 reveal">
+      <div class="d-flex gap-3 align-items-center">
+        <div class="club-ico"><i class="bi {{ c.icon }}"></i></div>
+        <div><h5 class="mb-1">{{ c.name }}</h5><div class="small muted">{{ c.leader }}</div></div>
+        {% if c.joined %}<span class="chip ms-auto" style="color:#6ee7b7"><i class="bi bi-check2-circle"></i>Мүшесіз</span>{% endif %}
+      </div>
+      <p class="small muted mb-0 flex-grow-1">{{ c.description }}</p>
+      <div class="d-flex flex-wrap gap-2 small">
+        <span class="chip"><i class="bi bi-clock"></i>{{ c.schedule }}</span>
+        <a class="chip" href="{{ url_for('campus.navigator', to=c.room) }}"><i class="bi bi-geo-alt"></i>{{ c.room }}</a>
+      </div>
+      <div><div class="d-flex justify-content-between small mb-1"><span class="muted">Орындар</span><b>{{ c.members }}/{{ c.capacity }}</b></div>
+        <div class="bar"><span data-w="{{ pct }}"></span></div></div>
+      <div class="d-flex gap-2">
+        <form method="post" action="{{ url_for('campus.clubs_toggle', club_id=c.id) }}" class="flex-grow-1">{{ csrf() }}
+          {% if c.joined %}<button class="btn-u ghost w-100"><i class="bi bi-box-arrow-left"></i>Шығу</button>
+          {% else %}<button class="btn-u w-100" {{ 'disabled' if c.members >= c.capacity }}><i class="bi bi-plus-lg"></i>{{ 'Орын жоқ' if c.members >= c.capacity else 'Жазылу' }}</button>{% endif %}
+        </form>
+        <button class="btn-u ghost" type="button" data-bs-toggle="collapse" data-bs-target="#m{{ c.id }}" title="Мүшелер"><i class="bi bi-people"></i></button>
+      </div>
+      <div class="collapse" id="m{{ c.id }}"><div class="small muted"><span class="badge-demo me-1">DEMO</span>{% for m in members[c.id] %}{{ m.full_name }} ({{ m.class_name }}){{ ', ' if not loop.last }}{% endfor %}</div></div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

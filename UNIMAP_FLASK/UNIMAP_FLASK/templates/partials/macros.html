@@ -1,0 +1,33 @@
+{% macro grade(v) -%}
+  <span class="grade-pill {{ 'g-hi' if v >= 8 else ('g-mid' if v >= 5 else 'g-lo') }}">{{ v }}</span>
+{%- endmacro %}
+
+{% macro avatar(name, color, cls='') -%}
+  <span class="avatar {{ cls }}" style="--c: {{ color }}">{{ name.split()[0][:1] }}{{ (name.split()[1][:1]) if name.split()|length > 1 }}</span>
+{%- endmacro %}
+
+{% macro demo() -%}<span class="badge-demo">DEMO</span>{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{%- endmacro %}
+
+{% macro page_head(eyebrow, title, subtitle='', show_demo=true) -%}
+  <div class="page-head">
+    <div>
+      <div class="eyebrow"><i class="bi bi-stars"></i>{{ eyebrow }}</div>
+      <h1>{{ title }} {% if show_demo %}<span class="badge-demo">DEMO</span>{% endif %}</h1>
+      {% if subtitle %}<p>{{ subtitle }}</p>{% endif %}
+    </div>
+    {{ caller() if caller }}
+  </div>
+{%- endmacro %}
+
+{% macro stat(icon, value, label, color='') -%}
+  <div class="glass hover stat reveal">
+    <div class="ico {{ color }}"><i class="bi {{ icon }}"></i></div>
+    <div><div class="val" data-count="{{ value }}">{{ value }}</div><div class="lbl">{{ label }}</div></div>
+  </div>
+{%- endmacro %}
+
+{% macro empty(text, icon='bi-inbox') -%}
+  <div class="empty"><i class="bi {{ icon }}"></i>{{ text }}</div>
+{%- endmacro %}

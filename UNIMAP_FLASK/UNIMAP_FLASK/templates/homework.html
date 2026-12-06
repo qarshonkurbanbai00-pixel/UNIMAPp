@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import demo, csrf, empty, page_head with context %}
+{% block title %}Үй тапсырмалары{% endblock %}
+{% block content %}
+{% call page_head('Оқу', 'Үй тапсырмалары', 'Орындалғанын белгілеу ' ~ me.full_name ~ ' атынан сақталады (DEMO оқушы).') %}
+  <div class="filter-bar">{% for c in classes %}<a href="{{ url_for('academic.homework', class_id=c.id) }}" class="{{ 'active' if c.id == class_id }}">{{ c.name }}</a>{% endfor %}</div>
+{% endcall %}
+
+<div class="d-flex flex-wrap gap-2 mb-3 seg" id="hwFilter">
+  <a href="#" data-f="all" class="active">Барлығы</a><a href="#" data-f="todo">Орындалмаған</a><a href="#" data-f="done">Орындалған</a><a href="#" data-f="overdue">Мерзімі өткен</a>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for h in items %}
+  {% set overdue = h.due_date < today and not h.done %}
+  <div class="col-md-6 col-xl-4 hw-item" data-done="{{ 1 if h.done else 0 }}" data-overdue="{{ 1 if overdue else 0 }}">
+    <div class="glass hover hw-card reveal {{ 'done' if h.done }}">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <span class="chip dot" style="--c: {{ h.color }}"><i class="bi {{ h.icon }}"></i>{{ h.subject }}</span>
+        <span class="small {{ 'overdue' if overdue else 'muted' }}"><i class="bi bi-clock me-1"></i>{{ h.due_date }}</span>
+      </div>
+      <div class="hw-title">{{ h.title }}</div>
+      <div class="small muted flex-grow-1">{{ h.description }}</div>
+      <div class="small muted">Сынып бойынша орындалуы: {{ h.done_count }}/{{ h.class_size }}</div>
+      <div class="bar"><span data-w="{{ (h.done_count * 100 / h.class_size)|round|int if h.class_size else 0 }}"></span></div>
+      <div class="d-flex gap-2 mt-1">
+        {% if is_my_class %}
+        <form method="post" action="{{ url_for('academic.homework_toggle', hw_id=h.id) }}" class="flex-grow-1">{{ csrf() }}
+          <button class="btn-u sm w-100 {{ 'ghost' if h.done else 'success' }}"><i class="bi {{ 'bi-arrow-counterclockwise' if h.done else 'bi-check2' }}"></i>{{ 'Белгіні алу' if h.done else 'Орындадым' }}</button></form>
+        {% else %}<span class="small muted flex-grow-1">Бұл {{ h.class_name }} сыныбының тапсырмасы</span>{% endif %}
+        <form method="post" action="{{ url_for('academic.homework_delete', hw_id=h.id) }}" data-confirm="Тапсырманы өшіру керек пе?">{{ csrf() }}
+          <button class="btn-u sm ghost" title="Өшіру (мұғалім)"><i class="bi bi-trash"></i></button></form>
+      </div>
+    </div>
+  </div>
+  {% else %}<div class="col-12">{{ empty('Тапсырма жоқ', 'bi-journal') }}</div>{% endfor %}
+</div>
+
+<div class="glass pad reveal">
+  <div class="card-title-u"><h5><i class="bi bi-journal-plus me-2"></i>Жаңа тапсырма қосу (мұғалім)</h5></div>
+  <form method="post" class="row g-2">{{ csrf() }}
+    <div class="col-md-2"><select class="form-select" name="class_id" aria-label="Сынып">{% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if c.id == class_id }}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><select class="form-select" name="subject_id" aria-label="Пән">{% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><input class="form-control" name="title" placeholder="Тақырып" required maxlength="120"></div>
+    <div class="col-md-3"><input class="form-control" type="date" name="due_date" required min="{{ today }}" aria-label="Мерзімі"></div>
+    <div class="col-md-9"><input class="form-control" name="description" placeholder="Сипаттама" maxlength="500"></div>
+    <div class="col-md-3"><button class="btn-u w-100"><i class="bi bi-plus-lg"></i>Қосу</button></div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll("#hwFilter a").forEach((a) => a.addEventListener("click", (e) => {
+  e.preventDefault();
+  document.querySelectorAll("#hwFilter a").forEach((x) => x.classList.toggle("active", x === a));
+  const f = a.dataset.f;
+  document.querySelectorAll(".hw-item").forEach((it) => {
+    const show = f === "all" || (f === "done" && it.dataset.done === "1") || (f === "todo" && it.dataset.done === "0") || (f === "overdue" && it.dataset.overdue === "1");
+    it.style.display = show ? "" : "none";
+  });
+}));
+</script>
+{% endblock %}

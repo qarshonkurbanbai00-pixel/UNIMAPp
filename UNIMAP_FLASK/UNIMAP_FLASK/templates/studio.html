@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, empty, page_head with context %}
+{% block title %}UNIMAP Studio{% endblock %}
+{% block content %}
+{% call page_head('Басқару', 'UNIMAP Studio', 'Сайт мазмұнын басқару: баптаулар, UNIMAP Live жазбалары, хабарламалар және іс-шаралар.', false) %}
+  <form method="post" action="{{ url_for('studio.logout') }}">{{ csrf() }}<button class="btn-u ghost"><i class="bi bi-box-arrow-right"></i>Шығу</button></form>
+{% endcall %}
+
+<div class="studio-tabs" id="studioTabs">
+  <button data-pane="settings" class="active"><i class="bi bi-gear me-1"></i>Сайт баптаулары</button>
+  <button data-pane="posts"><i class="bi bi-broadcast me-1"></i>Live жазбалар</button>
+  <button data-pane="notify"><i class="bi bi-bell me-1"></i>Хабарлама</button>
+  <button data-pane="events"><i class="bi bi-calendar-plus me-1"></i>Іс-шара</button>
+</div>
+
+<section class="studio-pane active" id="pane-settings">
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <form method="post" action="{{ url_for('studio.save_settings') }}" class="glass pad row g-3">{{ csrf() }}
+        {% for key, label in settings_labels.items() %}
+        <div class="col-12"><label class="form-label" for="s_{{ key }}">{{ label }}</label>
+          {% if key in ['hero_subtitle', 'announcement'] %}<textarea class="form-control" rows="2" name="{{ key }}" id="s_{{ key }}" data-preview="{{ key }}" maxlength="300">{{ site.get(key, '') }}</textarea>
+          {% else %}<input class="form-control" name="{{ key }}" id="s_{{ key }}" value="{{ site.get(key, '') }}" data-preview="{{ key }}" maxlength="150">{% endif %}
+        </div>
+        {% endfor %}
+        <div class="col-12"><button class="btn-u"><i class="bi bi-save"></i>Сақтау</button>
+          <span class="small muted ms-2">Хабарландыру жолағын жасыру үшін оны бос қалдырыңыз.</span></div>
+      </form>
+    </div>
+    <div class="col-lg-6">
+      <div class="glass pad">
+        <div class="card-title-u"><h6><i class="bi bi-eye me-2"></i>Алдын ала көру</h6></div>
+        <div class="announce" id="pv_announcement_box"><i class="bi bi-megaphone"></i><span id="pv_announcement">{{ site.announcement }}</span></div>
+        <div class="preview-hero">
+          <div class="eyebrow"><i class="bi bi-rocket-takeoff"></i><span id="pv_school_name">{{ site.school_name }}</span></div>
+          <h3 id="pv_hero_title">{{ site.hero_title }}</h3>
+          <p class="muted mb-0" id="pv_hero_subtitle">{{ site.hero_subtitle }}</p>
+        </div>
+        <div class="small muted mt-3"><i class="bi bi-telephone me-1"></i><span id="pv_contact_phone">{{ site.contact_phone }}</span> · <span id="pv_contact_email">{{ site.contact_email }}</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="studio-pane" id="pane-posts">
+  <div class="row g-3">
+    <div class="col-lg-5">
+      <form method="post" action="{{ url_for('studio.save_post') }}" class="glass pad row g-2">{{ csrf() }}
+        <div class="card-title-u col-12 mb-1"><h6>{{ 'Жазбаны өңдеу #' ~ edit.id if edit else 'Жаңа жазба' }}</h6>
+          {% if edit %}<a class="small" href="{{ url_for('studio.index') }}#posts">Болдырмау</a>{% endif %}</div>
+        <input type="hidden" name="id" value="{{ edit.id if edit else '' }}">
+        <div class="col-12"><input class="form-control" name="title" placeholder="Тақырып" required maxlength="120" value="{{ edit.title if edit else '' }}"></div>
+        <div class="col-12"><textarea class="form-control" name="body" rows="4" placeholder="Мәтін" required maxlength="1000">{{ edit.body if edit else '' }}</textarea></div>
+        <div class="col-7"><select class="form-select" name="category" aria-label="Санат">{% for key, (label, icon) in categories.items() %}<option value="{{ key }}" {{ 'selected' if edit and edit.category == key }}>{{ label }}</option>{% endfor %}</select></div>
+        <div class="col-5 d-flex align-items-center"><div class="form-check"><input class="form-check-input" type="checkbox" name="pinned" id="pinned" {{ 'checked' if edit and edit.pinned }}><label class="form-check-label small" for="pinned">Бекіту</label></div></div>
+        <div class="col-12"><button class="btn-u w-100"><i class="bi bi-broadcast"></i>{{ 'Жаңарту' if edit else 'Жариялау' }}</button></div>
+      </form>
+    </div>
+    <div class="col-lg-7">
+      <div class="glass pad">
+        <div class="card-title-u"><h6>Барлық жазбалар ({{ posts|length }})</h6><a class="small" href="{{ url_for('campus.live') }}" target="_blank">Live бетін ашу ↗</a></div>
+        <ul class="list-u">{% for p in posts %}
+          <li><span class="chip">{{ categories.get(p.category, ('Жаңалық',''))[0] }}</span>
+            <div class="flex-grow-1 min-w-0"><div class="fw-semibold small">{% if p.pinned %}<i class="bi bi-pin-angle-fill text-warning me-1"></i>{% endif %}{{ p.title }}</div><div class="small muted">{{ p.created_at.replace('T', ' ') }}</div></div>
+            <a class="icon-btn" style="width:34px;height:34px" href="{{ url_for('studio.index', edit=p.id) }}#posts" title="Өңдеу"><i class="bi bi-pencil"></i></a>
+            <form method="post" action="{{ url_for('studio.delete_post', post_id=p.id) }}" data-confirm="Жазбаны өшіру керек пе?">{{ csrf() }}<button class="icon-btn" style="width:34px;height:34px" title="Өшіру"><i class="bi bi-trash"></i></button></form></li>
+        {% else %}<li>{{ empty('Жазба жоқ') }}</li>{% endfor %}</ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="studio-pane" id="pane-notify">
+  <form method="post" action="{{ url_for('comms.notifications') }}" class="glass pad row g-2" style="max-width: 720px">{{ csrf() }}
+    <div class="col-md-6"><label class="form-label">Кімге</label><select class="form-select" name="audience">{% for key, label in audiences.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-md-6"><label class="form-label">Жіберуші</label><input class="form-control" name="sender" value="Әкімшілік" maxlength="80"></div>
+    <div class="col-12"><label class="form-label">Тақырып</label><input class="form-control" name="title" required maxlength="120"></div>
+    <div class="col-12"><label class="form-label">Мәтін</label><textarea class="form-control" name="body" rows="4" required maxlength="1000"></textarea></div>
+    <div class="col-12"><button class="btn-u"><i class="bi bi-send"></i>Жіберу</button></div>
+  </form>
+</section>
+
+<section class="studio-pane" id="pane-events">
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <form method="post" action="{{ url_for('campus.calendar') }}" class="glass pad row g-2">{{ csrf() }}
+        <div class="col-12"><label class="form-label">Атауы</label><input class="form-control" name="title" required maxlength="120"></div>
+        <div class="col-6"><label class="form-label">Күні</label><input class="form-control" type="date" name="date" required></div>
+        <div class="col-6"><label class="form-label">Уақыты</label><input class="form-control" type="time" name="time"></div>
+        <div class="col-12"><label class="form-label">Санаты</label><select class="form-select" name="category">{% for key, (label, color) in event_categories.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+        <div class="col-12"><label class="form-label">Сипаттама</label><input class="form-control" name="description" maxlength="200"></div>
+        <div class="col-12"><button class="btn-u"><i class="bi bi-calendar-plus"></i>Қосу</button></div>
+      </form>
+    </div>
+    <div class="col-lg-6"><div class="glass pad"><div class="card-title-u"><h6>Алдағы іс-шаралар</h6><a class="small" href="{{ url_for('campus.calendar') }}">Күнтізбе →</a></div>
+      <ul class="list-u">{% for e in events %}<li><span class="chip">{{ e.date }}</span><span class="small">{{ e.title }}</span></li>{% endfor %}</ul></div></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const tabs = document.querySelectorAll("#studioTabs button");
+  function show(name) {
+    tabs.forEach((t) => t.classList.toggle("active", t.dataset.pane === name));
+    document.querySelectorAll(".studio-pane").forEach((p) => p.classList.toggle("active", p.id === "pane-" + name));
+  }
+  tabs.forEach((t) => t.addEventListener("click", () => { show(t.dataset.pane); history.replaceState(null, "", "#" + t.dataset.pane); }));
+  const hash = location.hash.slice(1);
+  if (hash && document.getElementById("pane-" + hash)) show(hash);
+  document.querySelectorAll("[data-preview]").forEach((inp) => inp.addEventListener("input", () => {
+    const target = document.getElementById("pv_" + inp.dataset.preview);
+    if (target) target.textContent = inp.value;
+    if (inp.dataset.preview === "announcement") document.getElementById("pv_announcement_box").style.display = inp.value.trim() ? "" : "none";
+  }));
+});
+</script>
+{% endblock %}

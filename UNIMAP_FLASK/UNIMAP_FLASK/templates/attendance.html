@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import demo, page_head with context %}
+{% block title %}Қатысу статистикасы{% endblock %}
+{% block content %}
+{% call page_head('Оқу', 'Қатысу статистикасы', 'Соңғы 30 оқу күні. Қатысуды белгілеу — Мұғалім кабинетінде.') %}
+  <div class="filter-bar">
+    <a href="{{ url_for('academic.attendance') }}" class="{{ 'active' if not class_id }}">Барлығы</a>
+    {% for c in classes %}<a href="{{ url_for('academic.attendance', class_id=c.id) }}" class="{{ 'active' if c.id == class_id }}">{{ c.name }}</a>{% endfor %}
+  </div>
+{% endcall %}
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-4">
+    <div class="glass pad h-100 reveal text-center">
+      <div class="card-title-u"><h5>Жалпы көрсеткіш {{ demo() }}</h5></div>
+      <div class="chart-box sm"><canvas id="donut"></canvas></div>
+      <div class="row mt-3 small">
+        <div class="col"><b class="d-block fs-5 text-success">{{ summary.present }}</b>қатысты</div>
+        <div class="col"><b class="d-block fs-5 text-warning">{{ summary.late }}</b>кешікті</div>
+        <div class="col"><b class="d-block fs-5 text-danger">{{ summary.absent }}</b>келмеді</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="glass pad h-100 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-graph-up me-2"></i>Күндік қатысу, % {{ demo() }}</h5></div>
+      <div class="chart-box"><canvas id="trend" data-class="{{ class_id or '' }}"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="glass pad h-100 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-diagram-3 me-2"></i>Сыныптар бойынша</h5></div>
+      <div class="chart-box sm"><canvas id="byClass"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="glass pad h-100 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-exclamation-diamond me-2"></i>Көп қалдыратын оқушылар {{ demo() }}</h5></div>
+      <table class="table-u"><thead><tr><th>Оқушы</th><th>Сынып</th><th>Келмеді</th><th>Кешікті</th></tr></thead>
+        <tbody>{% for r in ranking %}<tr><td>{{ r.full_name }}</td><td>{{ r.class_name }}</td><td><span class="grade-pill g-lo">{{ r.absent }}</span></td><td><span class="grade-pill g-mid">{{ r.late }}</span></td></tr>{% endfor %}</tbody></table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.min.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const cls = document.getElementById("trend").dataset.class;
+  const d = await UNIMAP.api("/api/stats/attendance" + (cls ? "?class_id=" + cls : ""));
+  const s = d.summary;
+  new Chart(document.getElementById("donut"), {
+    type: "doughnut",
+    data: { labels: ["Қатысты", "Кешікті", "Келмеді"], datasets: [{ data: [s.present, s.late, s.absent],
+      backgroundColor: ["#34d399", "#fbbf24", "#f87171"], borderWidth: 0, hoverOffset: 10 }] },
+    options: { cutout: "72%", plugins: { legend: { position: "bottom" } } },
+  });
+  const tctx = document.getElementById("trend").getContext("2d");
+  new Chart(tctx, {
+    data: { labels: d.trend.labels, datasets: [
+      { type: "line", label: "Қатысу, %", data: d.trend.rate, borderColor: "#22d3ee", backgroundColor: UNIMAP.gradient(tctx, "rgba(34,211,238,.3)", "rgba(34,211,238,0)"),
+        fill: true, tension: 0.35, cubicInterpolationMode: "monotone", pointRadius: 2, yAxisID: "y" },
+      { type: "bar", label: "Келмегендер", data: d.trend.absent, backgroundColor: "rgba(248,113,113,.6)", borderRadius: 6, yAxisID: "y1" },
+    ]},
+    options: { interaction: { mode: "index", intersect: false },
+      scales: { y: { suggestedMin: 80, max: 100, position: "left" }, y1: { position: "right", grid: { display: false }, beginAtZero: true, ticks: { precision: 0 } },
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 10 } } } },
+  });
+  new Chart(document.getElementById("byClass"), {
+    type: "bar",
+    data: { labels: d.by_class.labels, datasets: [{ label: "Қатысу, %", data: d.by_class.values,
+      backgroundColor: ["#7c5cffcc", "#22d3eecc", "#f472b6cc", "#34d399cc"], borderRadius: 10 }] },
+    options: { indexAxis: "y", plugins: { legend: { display: false } }, scales: { x: { min: 80, max: 100 } } },
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import grade, avatar, demo, csrf, empty, page_head with context %}
+{% block title %}Оқушы кабинеті{% endblock %}
+{% block content %}
+{{ page_head('Оқушы кабинеті', 'Сәлем, ' ~ st.full_name.split()[0] ~ '!', 'Жоғарғы панельден басқа DEMO оқушыны таңдауға болады.') }}
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-4">
+    <div class="glass pad h-100 reveal text-center">
+      {{ avatar(st.full_name, st.avatar_color, 'lg mb-3') }}
+      <h4 class="mb-1">{{ st.full_name }}</h4>
+      <div class="muted mb-3">{{ st.class_name }} сынып · ата-анасы: {{ st.parent_name }}</div>
+      <div class="d-flex justify-content-around">
+        <div><div class="ring" style="--p: {{ avg * 10 }}; --c: #7c5cff"><span>{{ avg }}</span></div><div class="small muted mt-2">Орташа балл</div></div>
+        <div><div class="ring" style="--p: {{ attendance.rate }}"><span>{{ attendance.rate|round|int }}%</span></div><div class="small muted mt-2">Қатысу</div></div>
+      </div>
+      <div class="row g-2 mt-3 small">
+        <div class="col-4"><div class="glass p-2"><b class="d-block fs-5">{{ pending }}</b>тапсырма</div></div>
+        <div class="col-4"><div class="glass p-2"><b class="d-block fs-5">{{ achievements|length }}</b>марапат</div></div>
+        <div class="col-4"><div class="glass p-2"><b class="d-block fs-5">{{ clubs|length }}</b>үйірме</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="glass pad h-100 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-radar me-2"></i>Пәндер бойынша үлгерім: мен және сынып {{ demo() }}</h5></div>
+      <div class="chart-box lg"><canvas id="radarChart" data-student="{{ st.id }}"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="glass pad h-100 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-clock me-2"></i>{{ 'Бүгінгі сабақтар' if is_today else 'Келесі оқу күні' }} · {{ weekday }}</h5>
+        <a class="small" href="{{ url_for('academic.schedule', class_id=st.class_id) }}">Кесте →</a></div>
+      {% for l in today_lessons %}
+        <div class="lesson" style="--c: {{ l.color }}"><span class="no">{{ l.lesson_no }}</span>
+          <div class="flex-grow-1"><div class="fw-semibold"><i class="bi {{ l.icon }} me-1"></i>{{ l.subject }}</div>
+            <div class="t">{{ times[l.lesson_no] }} · {{ l.room }} каб. · {{ l.teacher }}</div></div>
+          <a class="small align-self-center" href="{{ url_for('campus.navigator', to=l.room) }}" title="Картадан табу"><i class="bi bi-geo-alt"></i></a></div>
+      {% else %}{{ empty('Сабақ жоқ', 'bi-cup-hot') }}{% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="glass pad h-100 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-journal-check me-2"></i>Үй тапсырмалары</h5>
+        <a class="small" href="{{ url_for('academic.homework') }}">Барлығы →</a></div>
+      <ul class="list-u">
+        {% for h in homework[:6] %}
+        <li>
+          <form method="post" action="{{ url_for('academic.homework_toggle', hw_id=h.id) }}">{{ csrf() }}
+            <button class="icon-btn" style="width:36px;height:36px" title="Орындалды деп белгілеу">
+              <i class="bi {{ 'bi-check2-square text-success' if h.done else 'bi-square' }}"></i></button></form>
+          <div class="flex-grow-1 {{ 'text-decoration-line-through muted' if h.done }}">
+            <div class="fw-semibold">{{ h.title }}</div>
+            <div class="small muted"><span class="chip dot" style="--c: {{ h.color }}">{{ h.subject }}</span> мерзімі: {{ h.due_date }}</div>
+          </div>
+        </li>
+        {% else %}{{ empty('Тапсырма жоқ') }}{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="glass pad h-100 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-mortarboard me-2"></i>Соңғы бағалар {{ demo() }}</h5></div>
+      <div class="table-wrap"><table class="table-u">
+        <thead><tr><th>Күні</th><th>Пән</th><th>Түрі</th><th>Баға</th></tr></thead>
+        <tbody>{% for g in recent %}<tr><td class="muted">{{ g.date }}</td><td><span class="chip dot" style="--c: {{ g.color }}">{{ g.subject }}</span></td>
+          <td>{{ g.kind }}</td><td>{{ grade(g.value) }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="glass pad mb-3 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-trophy me-2"></i>Менің жетістіктерім</h5><a class="small" href="{{ url_for('campus.achievements') }}">Барлығы →</a></div>
+      <ul class="list-u">{% for a in achievements %}
+        <li><span class="medal mx"><i class="bi bi-award"></i></span><div class="flex-grow-1"><div class="fw-semibold">{{ a.title }}</div>
+          <div class="small muted">{{ a.level }} · {{ a.date }}</div></div><span class="chip">+{{ a.points }}</span></li>
+      {% else %}<li class="muted small">Әзірге марапат жоқ.</li>{% endfor %}</ul>
+    </div>
+    <div class="glass pad reveal">
+      <div class="card-title-u"><h5><i class="bi bi-stars me-2"></i>Үйірмелер және кітаптар</h5></div>
+      <div class="d-flex flex-wrap gap-2 mb-3">{% for c in clubs %}<span class="chip"><i class="bi {{ c.icon }}"></i>{{ c.name }}</span>{% else %}<a href="{{ url_for('campus.clubs') }}" class="small">Үйірмеге жазылу →</a>{% endfor %}</div>
+      {% for b in borrows %}<div class="small"><i class="bi bi-book me-1"></i>«{{ b.title }}» — {{ b.borrowed_at }} бастап</div>
+      {% else %}<div class="small muted">Алынған кітап жоқ. <a href="{{ url_for('campus.library') }}">Кітапхана →</a></div>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.min.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const el = document.getElementById("radarChart");
+  const d = await UNIMAP.api("/api/stats/student/" + el.dataset.student);
+  new Chart(el, {
+    type: "radar",
+    data: { labels: d.labels, datasets: [
+      { label: "Менің балым", data: d.values, borderColor: "#22d3ee", backgroundColor: "rgba(34,211,238,.22)", pointBackgroundColor: "#22d3ee", borderWidth: 2 },
+      { label: "Сынып орташасы", data: d.class_values, borderColor: "#7c5cff", backgroundColor: "rgba(124,92,255,.15)", pointBackgroundColor: "#7c5cff", borderWidth: 2, borderDash: [5, 5] },
+    ]},
+    options: { scales: { r: { min: 0, max: 10, ticks: { stepSize: 2, backdropColor: "transparent" },
+      grid: { color: "rgba(160,175,255,.15)" }, angleLines: { color: "rgba(160,175,255,.15)" }, pointLabels: { color: "#c5cdf2", font: { size: 12 } } } } },
+  });
+});
+</script>
+{% endblock %}

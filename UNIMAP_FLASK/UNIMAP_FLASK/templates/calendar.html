@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, page_head with context %}
+{% block title %}Күнтізбе{% endblock %}
+{% block content %}
+{% call page_head('Мектеп әлемі', 'Күнтізбе', 'Күнді басып, сол күннің іс-шараларын көріңіз немесе жаңасын қосыңыз.') %}
+  <div class="d-flex gap-2 align-items-center">
+    <button class="icon-btn" id="prevM" aria-label="Алдыңғы ай"><i class="bi bi-chevron-left"></i></button>
+    <h5 class="m-0 display-font text-center" id="monthTitle" style="min-width: 190px"></h5>
+    <button class="icon-btn" id="nextM" aria-label="Келесі ай"><i class="bi bi-chevron-right"></i></button>
+    <button class="btn-u ghost sm" id="todayBtn">Бүгін</button>
+  </div>
+{% endcall %}
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="glass pad reveal">
+      <div class="cal-head">{% for d in ['Дс', 'Сс', 'Ср', 'Бс', 'Жм', 'Сб', 'Жс'] %}<div>{{ d }}</div>{% endfor %}</div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="d-flex flex-wrap gap-2 mt-3">{% for key, (label, color) in categories.items() %}<span class="chip dot" style="--c: {{ color }}">{{ label }}</span>{% endfor %}</div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="glass pad mb-3 reveal">
+      <div class="card-title-u"><h5 id="dayTitle"><i class="bi bi-calendar-day me-2"></i>Күнді таңдаңыз</h5></div>
+      <div id="dayEvents" class="small muted">Күнтізбеден күнді басыңыз.</div>
+    </div>
+    <div class="glass pad reveal">
+      <div class="card-title-u"><h5><i class="bi bi-calendar-plus me-2"></i>Іс-шара қосу</h5></div>
+      <form method="post" class="row g-2">{{ csrf() }}
+        <div class="col-12"><input class="form-control" name="title" placeholder="Атауы" required maxlength="120"></div>
+        <div class="col-7"><input class="form-control" type="date" name="date" id="newDate" value="{{ today }}" required aria-label="Күні"></div>
+        <div class="col-5"><input class="form-control" type="time" name="time" aria-label="Уақыты"></div>
+        <div class="col-12"><select class="form-select" name="category" aria-label="Санаты">{% for key, (label, color) in categories.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+        <div class="col-12"><input class="form-control" name="description" placeholder="Сипаттама / орны" maxlength="200"></div>
+        <div class="col-12"><button class="btn-u w-100"><i class="bi bi-plus-lg"></i>Күнтізбеге қосу</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+<form method="post" id="delForm" class="d-none" data-confirm="Іс-шараны өшіру керек пе?">{{ csrf() }}</form>
+{% endblock %}
+{% block scripts %}
+<script>window.CAL = { month: {{ month | tojson }}, today: {{ today | tojson }} };</script>
+<script src="{{ url_for('static', filename='js/calendar.js') }}"></script>
+{% endblock %}

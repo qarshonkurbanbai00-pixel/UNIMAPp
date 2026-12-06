@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, empty, page_head with context %}
+{% block title %}Хабарламалар{% endblock %}
+{% block content %}
+{% call page_head('Мектеп әлемі', 'Хабарламалар', 'Мектеп хабарландырулары. Жаңа хабарлама жіберуге және оқылды деп белгілеуге болады.') %}
+  <form method="post" action="{{ url_for('comms.notifications_read') }}">{{ csrf() }}<button class="btn-u ghost"><i class="bi bi-check2-all"></i>Барлығын оқылды деп белгілеу</button></form>
+{% endcall %}
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="filter-bar mb-3">
+      <a href="{{ url_for('comms.notifications') }}" class="{{ 'active' if not audience }}">Барлығы</a>
+      {% for key, label in audiences.items() if key != 'all' %}<a href="{{ url_for('comms.notifications', audience=key) }}" class="{{ 'active' if key == audience }}">{{ label }}</a>{% endfor %}
+    </div>
+    <div class="d-flex flex-column gap-3">
+      {% for n in items %}
+      <div class="glass note reveal {{ 'unread' if not n.is_read }}">
+        <div class="nico"><i class="bi {{ 'bi-envelope-open' if n.is_read else 'bi-envelope-fill' }}"></i></div>
+        <div class="flex-grow-1">
+          <div class="d-flex flex-wrap gap-2 align-items-center mb-1">
+            <b>{{ n.title }}</b><span class="chip">{{ audiences.get(n.audience, n.audience) }}</span>
+            <span class="small muted ms-auto">{{ n.created_at.replace('T', ' ') }}</span>
+          </div>
+          <div class="small">{{ n.body }}</div>
+          <div class="small muted mt-1"><i class="bi bi-person me-1"></i>{{ n.sender }}</div>
+        </div>
+        <div class="d-flex flex-column gap-2">
+          {% if not n.is_read %}<form method="post" action="{{ url_for('comms.notifications_read') }}">{{ csrf() }}<input type="hidden" name="id" value="{{ n.id }}">
+            <button class="icon-btn" style="width:34px;height:34px" title="Оқылды"><i class="bi bi-check2"></i></button></form>{% endif %}
+          <form method="post" action="{{ url_for('comms.notifications_delete', nid=n.id) }}" data-confirm="Хабарламаны өшіру керек пе?">{{ csrf() }}
+            <button class="icon-btn" style="width:34px;height:34px" title="Өшіру"><i class="bi bi-trash"></i></button></form>
+        </div>
+      </div>
+      {% else %}{{ empty('Хабарлама жоқ', 'bi-bell-slash') }}{% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="glass pad reveal">
+      <div class="card-title-u"><h5><i class="bi bi-send me-2"></i>Хабарлама жіберу</h5></div>
+      <form method="post" class="row g-2">{{ csrf() }}
+        <div class="col-12"><label class="form-label">Кімге</label><select class="form-select" name="audience">{% for key, label in audiences.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+        <div class="col-12"><label class="form-label">Жіберуші</label><input class="form-control" name="sender" value="Сынып жетекшісі" maxlength="80"></div>
+        <div class="col-12"><label class="form-label">Тақырып</label><input class="form-control" name="title" required maxlength="120"></div>
+        <div class="col-12"><label class="form-label">Мәтін</label><textarea class="form-control" name="body" rows="4" required maxlength="1000"></textarea></div>
+        <div class="col-12"><button class="btn-u w-100"><i class="bi bi-send-fill"></i>Жіберу</button></div>
+      </form>
+      <p class="small muted mt-3 mb-0">Хабарлама платформа ішінде сақталады. SMS/email жіберу қосылмаған.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

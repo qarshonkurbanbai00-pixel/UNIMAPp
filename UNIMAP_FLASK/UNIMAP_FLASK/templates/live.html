@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import page_head with context %}
+{% block title %}UNIMAP Live{% endblock %}
+{% block content %}
+{% call page_head('Мектеп әлемі', 'UNIMAP Live', 'Мектеп жаңалықтарының тікелей ағыны. Жаңа жазбалар (Studio-да жарияланған) бет жаңартусыз 10 секунд сайын пайда болады.') %}
+  <span class="chip"><span class="live-dot"></span> LIVE · <span id="lastSync">—</span></span>
+{% endcall %}
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="seg d-flex flex-wrap gap-2 mb-3" id="liveFilter">
+      <a href="#" data-c="" class="active">Барлығы</a>
+      {% for key, (label, icon) in categories.items() %}<a href="#" data-c="{{ key }}"><i class="bi {{ icon }} me-1"></i>{{ label }}</a>{% endfor %}
+    </div>
+    <div id="feed" class="d-flex flex-column gap-3">
+      {% for p in posts %}
+      {% set cat = categories.get(p.category, ('Жаңалық', 'bi-newspaper')) %}
+      <article class="glass post reveal {{ 'pinned' if p.pinned }}" data-id="{{ p.id }}" data-cat="{{ p.category }}">
+        <div class="pico"><i class="bi {{ cat[1] }}"></i></div>
+        <div class="flex-grow-1">
+          <div class="d-flex flex-wrap gap-2 align-items-center mb-1">
+            <span class="chip">{{ cat[0] }}</span>{% if p.pinned %}<span class="chip" style="color:#fcd34d"><i class="bi bi-pin-angle-fill"></i>Бекітілген</span>{% endif %}
+            <span class="small muted ms-auto">{{ p.created_at.replace('T', ' ') }}</span>
+          </div>
+          <h6 class="mb-1">{{ p.title }}</h6>
+          <p class="mb-0 muted small">{{ p.body }}</p>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="glass pad mb-3 text-center reveal">
+      <div class="small muted mb-1">Мектеп уақыты</div>
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="small muted" id="dateNow"></div>
+    </div>
+    <div class="glass pad mb-3 reveal">
+      <div class="card-title-u"><h6><i class="bi bi-speedometer me-2"></i>Мектеп көрсеткіштері <span class="badge-demo">DEMO</span></h6></div>
+      <div class="row g-2 text-center small">
+        <div class="col-6"><div class="glass p-3"><b class="d-block fs-4" data-count="{{ counts.students }}">{{ counts.students }}</b>оқушы</div></div>
+        <div class="col-6"><div class="glass p-3"><b class="d-block fs-4" data-count="{{ attendance.rate }}" data-suffix="%">{{ attendance.rate }}%</b>соңғы күнгі қатысу</div></div>
+        <div class="col-6"><div class="glass p-3"><b class="d-block fs-4" data-count="{{ counts.clubs }}">{{ counts.clubs }}</b>үйірме</div></div>
+        <div class="col-6"><div class="glass p-3"><b class="d-block fs-4" data-count="{{ counts.books }}">{{ counts.books }}</b>кітап атауы</div></div>
+      </div>
+    </div>
+    <div class="glass pad reveal">
+      <div class="card-title-u"><h6><i class="bi bi-calendar-event me-2"></i>Алдағы оқиғалар</h6></div>
+      <ul class="list-u">{% for e in events %}<li><div class="date-box"><b>{{ e.date[8:10] }}</b><small>{{ e.date[5:7] }}-ай</small></div><div><div class="fw-semibold small">{{ e.title }}</div><div class="small muted">{{ e.time or 'Күні бойы' }}</div></div></li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/live.js') }}"></script>
+{% endblock %}

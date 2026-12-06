@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import stat, avatar, demo, empty with context %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<section class="glass hero mb-4">
+  <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
+  <div class="hero-content">
+    <div class="eyebrow"><i class="bi bi-rocket-takeoff"></i>DIGITAL UNIVERSE · {{ today.strftime('%d.%m.%Y') }}</div>
+    <h1>{{ site.hero_title }}</h1>
+    <p class="mb-4">{{ site.hero_subtitle }}</p>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn-u" href="{{ url_for('main.student') }}"><i class="bi bi-person-badge"></i>Оқушы кабинеті</a>
+      <a class="btn-u ghost" href="{{ url_for('campus.navigator') }}"><i class="bi bi-map"></i>Smart Navigator</a>
+      <a class="btn-u ghost" href="{{ url_for('comms.assistant') }}"><i class="bi bi-robot"></i>AI Assistant</a>
+    </div>
+  </div>
+</section>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">{{ stat('bi-people', counts.students, 'Оқушылар ' ~ '(DEMO)') }}</div>
+  <div class="col-6 col-xl-3">{{ stat('bi-person-workspace', counts.teachers, 'Мұғалімдер (DEMO)', 'cyan') }}</div>
+  <div class="col-6 col-xl-3">{{ stat('bi-mortarboard', counts.avg_grade, 'Орташа балл / 10', 'pink') }}</div>
+  <div class="col-6 col-xl-3">
+    <div class="glass hover stat reveal">
+      <div class="ico green"><i class="bi bi-clipboard-check"></i></div>
+      <div><div class="val" data-count="{{ attendance.rate }}" data-suffix="%">{{ attendance.rate }}%</div><div class="lbl">Қатысу (30 күн)</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="glass pad h-100 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-bar-chart-line me-2"></i>Пәндер бойынша орташа балл {{ demo() }}</h5>
+        <a class="small" href="{{ url_for('academic.grades') }}">Бағалар →</a></div>
+      <div class="chart-box"><canvas id="subjectsChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="glass pad h-100 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-activity me-2"></i>Қатысу динамикасы {{ demo() }}</h5>
+        <a class="small" href="{{ url_for('academic.attendance') }}">Толығырақ →</a></div>
+      <div class="chart-box"><canvas id="attendanceChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="glass pad h-100 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-calendar-event me-2"></i>Жақын іс-шаралар</h5>
+        <a class="small" href="{{ url_for('campus.calendar') }}">Күнтізбе →</a></div>
+      {% if events %}
+      <ul class="list-u">
+        {% for e in events %}
+        <li><div class="date-box"><b>{{ e.date[8:10] }}</b><small>{{ e.date[5:7] }}-ай</small></div>
+          <div><div class="fw-semibold">{{ e.title }}</div><div class="small muted">{{ e.time or 'Күні бойы' }} · {{ e.description }}</div></div></li>
+        {% endfor %}
+      </ul>
+      {% else %}{{ empty('Жақын іс-шара жоқ', 'bi-calendar-x') }}{% endif %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="glass pad h-100 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-broadcast me-2"></i>UNIMAP Live</h5>
+        <a class="small" href="{{ url_for('campus.live') }}">Барлығы →</a></div>
+      <ul class="list-u">
+        {% for p in posts %}
+        <li class="align-items-start"><span class="chip dot" style="--c: var(--cyan)">{{ p.created_at[11:16] }}</span>
+          <div><div class="fw-semibold">{% if p.pinned %}<i class="bi bi-pin-angle-fill text-warning me-1"></i>{% endif %}{{ p.title }}</div>
+            <div class="small muted">{{ p.body[:80] }}{{ '…' if p.body|length > 80 }}</div></div></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="glass pad h-100 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-award me-2"></i>Үздік оқушылар {{ demo() }}</h5>
+        <a class="small" href="{{ url_for('analytics.index') }}">Аналитика →</a></div>
+      <ul class="list-u">
+        {% for s in top %}
+        <li>{{ avatar(s.full_name, s.avatar_color) }}
+          <div class="flex-grow-1"><div class="fw-semibold">{{ s.full_name }}</div><div class="small muted">{{ s.class_name }} сынып</div></div>
+          <span class="chip">{{ s.avg }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/vendor/three.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/three-scenes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

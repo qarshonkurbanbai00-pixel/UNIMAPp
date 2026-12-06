@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import avatar, csrf, empty, page_head with context %}
+{% block title %}Жетістіктер мен марапаттар{% endblock %}
+{% block content %}
+{{ page_head('Мектеп әлемі', 'Жетістіктер мен марапаттар', 'Ұпайлар деңгейге қарай есептеледі: Мектеп 10, Қалалық 20, Облыстық 30, Республикалық 50, Халықаралық 80.') }}
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="glass pad h-100 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-bar-chart-steps me-2"></i>Рейтинг көшбасшылары</h5></div>
+      {% if leaders|length >= 3 %}
+      <div class="podium mb-3">
+        {% for idx, h in [(1, 110), (0, 150), (2, 80)] %}{% set l = leaders[idx] %}
+        <div class="col-p">{{ avatar(l.full_name, l.avatar_color) }}<div class="small fw-semibold mt-1">{{ l.full_name.split()[0] }}</div>
+          <div class="small muted mb-1">{{ l.points }} ұпай</div><div class="step" style="height: {{ h }}px">{{ idx + 1 }}</div></div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <ul class="list-u">{% for l in leaders[3:] %}<li><span class="medal mx">{{ loop.index + 3 }}</span>{{ avatar(l.full_name, l.avatar_color) }}
+        <div class="flex-grow-1"><div class="fw-semibold small">{{ l.full_name }}</div><div class="small muted">{{ l.class_name }} · {{ l.awards }} марапат</div></div><span class="chip">{{ l.points }}</span></li>{% endfor %}</ul>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="glass pad mb-3 reveal">
+      <div class="filter-bar mb-3">
+        <a href="{{ url_for('campus.achievements') }}" class="{{ 'active' if not category }}">Барлығы</a>
+        {% for c in categories %}<a href="{{ url_for('campus.achievements', category=c) }}" class="{{ 'active' if c == category }}">{{ c }}</a>{% endfor %}
+      </div>
+      <ul class="list-u">
+        {% for a in items %}
+        {% set lv = levels.index(a.level) if a.level in levels else 0 %}
+        <li><span class="medal {{ ['mx', 'm3', 'm2', 'm1', 'm1'][lv] }}"><i class="bi {{ ['bi-award', 'bi-award', 'bi-award-fill', 'bi-trophy', 'bi-trophy-fill'][lv] }}"></i></span>
+          <div class="flex-grow-1"><div class="fw-semibold">{{ a.title }}</div><div class="small muted">{{ a.full_name }} · {{ a.class_name }} · {{ a.date }}</div></div>
+          <div class="text-end"><span class="chip">{{ a.level }}</span><div class="small muted mt-1">+{{ a.points }} ұпай</div></div></li>
+        {% else %}{{ empty('Жетістік жоқ', 'bi-trophy') }}{% endfor %}
+      </ul>
+      <div class="small muted mt-2"><span class="badge-demo">DEMO</span> Тізімдегі марапаттар ойдан шығарылған.</div>
+    </div>
+    <div class="glass pad reveal">
+      <div class="card-title-u"><h5><i class="bi bi-plus-circle me-2"></i>Жетістік қосу</h5></div>
+      <form method="post" class="row g-2">{{ csrf() }}
+        <div class="col-md-6"><select class="form-select" name="student_id" aria-label="Оқушы">{% for s in students %}<option value="{{ s.id }}">{{ s.full_name }} · {{ s.class_name }}</option>{% endfor %}</select></div>
+        <div class="col-md-6"><input class="form-control" name="title" placeholder="Атауы (мысалы: олимпиада — I орын)" required maxlength="150"></div>
+        <div class="col-md-4"><input class="form-control" name="category" placeholder="Санаты" list="catList" value="Олимпиада"><datalist id="catList">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist></div>
+        <div class="col-md-4"><select class="form-select" name="level" aria-label="Деңгейі">{% for l in levels %}<option>{{ l }}</option>{% endfor %}</select></div>
+        <div class="col-md-4"><button class="btn-u w-100"><i class="bi bi-trophy"></i>Қосу</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

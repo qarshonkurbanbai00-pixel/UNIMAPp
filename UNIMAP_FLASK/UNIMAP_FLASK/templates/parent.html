@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import grade, avatar, demo, csrf, empty, page_head, stat with context %}
+{% block title %}Ата-ана кабинеті{% endblock %}
+{% block content %}
+{{ page_head('Ата-ана кабинеті', 'Қайырлы күн, ' ~ st.parent_name ~ '!', 'Балаңыз: ' ~ st.full_name ~ ', ' ~ st.class_name ~ ' сынып. Басқа оқушыны жоғарғы панельден таңдаңыз.') }}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">{{ stat('bi-mortarboard', avg, 'Орташа балл / 10') }}</div>
+  <div class="col-6 col-xl-3"><div class="glass hover stat reveal"><div class="ico green"><i class="bi bi-clipboard-check"></i></div>
+    <div><div class="val" data-count="{{ attendance.rate }}" data-suffix="%">{{ attendance.rate }}%</div><div class="lbl">Қатысу</div></div></div></div>
+  <div class="col-6 col-xl-3">{{ stat('bi-x-circle', attendance.absent, 'Келмеген күн', 'pink') }}</div>
+  <div class="col-6 col-xl-3">{{ stat('bi-journal-x', homework|rejectattr('done')|list|length, 'Орындалмаған тапсырма', 'amber') }}</div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="glass pad h-100 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-bar-chart me-2"></i>Пәндер бойынша үлгерім {{ demo() }}</h5></div>
+      {% for a in subject_avgs %}
+        <div class="mb-3"><div class="d-flex justify-content-between small mb-1"><span><i class="bi {{ a.icon }} me-1" style="color: {{ a.color }}"></i>{{ a.name }}</span>
+          <b>{{ a.avg or '—' }}</b></div><div class="bar"><span data-w="{{ (a.avg or 0) * 10 }}" style="background: {{ a.color }}"></span></div></div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="glass pad h-100 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-calendar-check me-2"></i>Соңғы 20 оқу күні</h5></div>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        {% for d in att_days|reverse %}
+          {% set col = {'present': '#34d399', 'late': '#fbbf24', 'absent': '#f87171'}[d.status] %}
+          <span class="chip" title="{{ d.date }}: {{ status_labels[d.status] }}" style="border-color: {{ col }}; color: {{ col }}">{{ d.date[8:10] }}.{{ d.date[5:7] }}</span>
+        {% endfor %}
+      </div>
+      <div class="small muted"><span style="color:#34d399">●</span> Қатысты &nbsp; <span style="color:#fbbf24">●</span> Кешікті &nbsp; <span style="color:#f87171">●</span> Келмеді</div>
+      <hr class="border-secondary">
+      <div class="card-title-u mb-2"><h6><i class="bi bi-calendar-event me-2"></i>Жақын іс-шаралар</h6></div>
+      <ul class="list-u">{% for e in events %}<li class="py-2"><span class="chip">{{ e.date[8:10] }}.{{ e.date[5:7] }}</span><span class="small">{{ e.title }}</span></li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="glass pad h-100 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-list-check me-2"></i>Соңғы бағалар {{ demo() }}</h5></div>
+      <div class="table-wrap"><table class="table-u"><thead><tr><th>Күні</th><th>Пән</th><th>Түрі</th><th>Баға</th></tr></thead>
+        <tbody>{% for g in recent %}<tr><td class="muted">{{ g.date }}</td><td>{{ g.subject }}</td><td>{{ g.kind }}</td><td>{{ grade(g.value) }}</td></tr>{% endfor %}</tbody></table></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="glass pad mb-3 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-chat-dots me-2"></i>Мұғалімге хабарлама</h5></div>
+      <form method="post" class="row g-2">{{ csrf() }}
+        <div class="col-12"><input class="form-control" name="title" placeholder="Тақырып" maxlength="100"></div>
+        <div class="col-12"><textarea class="form-control" name="body" rows="3" placeholder="Хабарлама мәтіні…" required maxlength="1000"></textarea></div>
+        <div class="col-12"><button class="btn-u"><i class="bi bi-send"></i>Жіберу</button></div>
+      </form>
+    </div>
+    <div class="glass pad reveal">
+      <div class="card-title-u"><h5><i class="bi bi-bell me-2"></i>Ата-аналарға хабарламалар</h5><a class="small" href="{{ url_for('comms.notifications', audience='parents') }}">Барлығы →</a></div>
+      <ul class="list-u">{% for n in notes %}<li class="align-items-start"><i class="bi bi-envelope{{ '-open' if n.is_read }} mt-1"></i><div><div class="fw-semibold">{{ n.title }}</div><div class="small muted">{{ n.body }}</div></div></li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

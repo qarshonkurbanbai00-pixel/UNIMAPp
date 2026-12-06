@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import stat, avatar, demo, page_head with context %}
+{% block title %}Аналитика{% endblock %}
+{% block content %}
+{% call page_head('Басқару', 'Аналитика', 'Мектеп деректерінің жиынтық көрсеткіштері — SQLite базасынан нақты уақытта есептеледі.') %}
+  <button class="btn-u ghost" onclick="window.print()"><i class="bi bi-printer"></i>Басып шығару</button>
+{% endcall %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">{{ stat('bi-people', counts.students, 'Оқушы') }}</div>
+  <div class="col-6 col-xl-3">{{ stat('bi-mortarboard', counts.avg_grade, 'Мектеп орташа балы', 'cyan') }}</div>
+  <div class="col-6 col-xl-3"><div class="glass hover stat reveal"><div class="ico green"><i class="bi bi-clipboard-check"></i></div>
+    <div><div class="val" data-count="{{ attendance.rate }}" data-suffix="%">{{ attendance.rate }}%</div><div class="lbl">Қатысу</div></div></div></div>
+  <div class="col-6 col-xl-3">{{ stat('bi-stars', counts.clubs, 'Үйірме', 'amber') }}</div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6"><div class="glass pad h-100 reveal"><div class="card-title-u"><h5>Бағалардың таралуы {{ demo() }}</h5></div><div class="chart-box"><canvas id="cDist"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="glass pad h-100 reveal"><div class="card-title-u"><h5>Үй тапсырмасының орындалуы, % {{ demo() }}</h5></div><div class="chart-box"><canvas id="cHw"></canvas></div></div></div>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-lg-4"><div class="glass pad h-100 reveal"><div class="card-title-u"><h5>Үйірмелер танымалдылығы</h5></div><div class="chart-box"><canvas id="cClubs"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="glass pad h-100 reveal"><div class="card-title-u"><h5>Сыныптардың орташа балы</h5></div><div class="chart-box"><canvas id="cClass"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="glass pad h-100 reveal"><div class="card-title-u"><h5>Сыныптар қатысуы, %</h5></div><div class="chart-box"><canvas id="cAtt"></canvas></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="glass pad reveal"><div class="card-title-u"><h5><i class="bi bi-award me-2"></i>Үлгерім рейтингі {{ demo() }}</h5></div>
+      <table class="table-u"><thead><tr><th>#</th><th>Оқушы</th><th>Сынып</th><th style="width:40%">Орташа балл</th></tr></thead>
+        <tbody>{% for s in top %}<tr><td>{{ loop.index }}</td><td><div class="d-flex align-items-center gap-2">{{ avatar(s.full_name, s.avatar_color) }}{{ s.full_name }}</div></td><td>{{ s.class_name }}</td>
+          <td><div class="d-flex align-items-center gap-2"><div class="bar flex-grow-1"><span data-w="{{ s.avg * 10 }}"></span></div><b>{{ s.avg }}</b></div></td></tr>{% endfor %}</tbody></table>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="glass pad reveal"><div class="card-title-u"><h5><i class="bi bi-trophy me-2"></i>Жетістік ұпайлары</h5></div>
+      <ul class="list-u">{% for l in leaders %}<li>{{ avatar(l.full_name, l.avatar_color) }}<div class="flex-grow-1"><div class="small fw-semibold">{{ l.full_name }}</div><div class="small muted">{{ l.class_name }}</div></div><span class="chip">{{ l.points }} ұпай</span></li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}

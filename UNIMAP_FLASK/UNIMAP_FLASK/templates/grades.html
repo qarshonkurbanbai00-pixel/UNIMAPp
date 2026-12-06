@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import grade, demo, csrf, empty, page_head with context %}
+{% block title %}Бағалар{% endblock %}
+{% block content %}
+{{ page_head('Оқу', 'Бағалар', '10 балдық жүйе: ФО — формативті, БЖБ — бөлім бойынша, ТЖБ — тоқсандық жиынтық бағалау.') }}
+
+<form method="get" class="glass pad mb-4 row g-2 align-items-end reveal">
+  <div class="col-sm-4"><label class="form-label">Сынып</label>
+    <select name="class_id" class="form-select"><option value="">Барлық сыныптар</option>{% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if c.id == class_id }}>{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="col-sm-4"><label class="form-label">Пән</label>
+    <select name="subject_id" class="form-select"><option value="">Барлық пәндер</option>{% for s in subjects %}<option value="{{ s.id }}" {{ 'selected' if s.id == subject_id }}>{{ s.name }}</option>{% endfor %}</select></div>
+  <div class="col-sm-4 d-flex gap-2"><button class="btn-u flex-grow-1"><i class="bi bi-funnel"></i>Сүзу</button>
+    <a class="btn-u ghost" href="{{ url_for('academic.grades') }}" title="Тазалау"><i class="bi bi-x-lg"></i></a></div>
+</form>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="glass pad reveal">
+      <div class="card-title-u"><h5><i class="bi bi-table me-2"></i>Бағалар журналы {{ demo() }}</h5>
+        <div class="d-flex gap-2 align-items-center"><span class="sub">{{ rows|length }} жазба</span>
+          <input class="form-control form-control-sm" id="tableFilter" placeholder="Оқушы атымен іздеу" style="max-width: 200px"></div></div>
+      <div class="table-wrap" style="max-height: 560px; overflow-y: auto">
+        <table class="table-u" id="gradesTable">
+          <thead><tr><th>Күні</th><th>Оқушы</th><th>Сынып</th><th>Пән</th><th>Түрі</th><th>Баға</th></tr></thead>
+          <tbody>{% for g in rows %}<tr><td class="muted">{{ g.date }}</td><td>{{ g.full_name }}</td><td>{{ g.class_name }}</td>
+            <td><span class="chip dot" style="--c: {{ g.color }}">{{ g.subject }}</span></td><td>{{ g.kind }}</td><td>{{ grade(g.value) }}</td></tr>
+          {% else %}<tr><td colspan="6">{{ empty('Баға табылмады') }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="glass pad mb-3 reveal">
+      <div class="card-title-u"><h5><i class="bi bi-speedometer2 me-2"></i>Орташа балл</h5></div>
+      {% for a in avgs %}<div class="mb-3"><div class="d-flex justify-content-between small mb-1"><span>{{ a.name }}</span><b>{{ a.avg or '—' }}</b></div>
+        <div class="bar"><span data-w="{{ (a.avg or 0) * 10 }}" style="background: {{ a.color }}"></span></div></div>{% endfor %}
+    </div>
+    <div class="glass pad reveal">
+      <div class="card-title-u"><h5><i class="bi bi-plus-circle me-2"></i>Жылдам баға қою</h5></div>
+      <form method="post" class="row g-2">{{ csrf() }}
+        <div class="col-12"><select class="form-select" name="student_id" required aria-label="Оқушы">{% for s in students %}<option value="{{ s.id }}">{{ s.full_name }} · {{ s.class_name }}</option>{% endfor %}</select></div>
+        <div class="col-12"><select class="form-select" name="subject_id" aria-label="Пән">{% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+        <div class="col-6"><select class="form-select" name="kind" aria-label="Түрі"><option>ФО</option><option>БЖБ</option><option>ТЖБ</option></select></div>
+        <div class="col-6"><input class="form-control" type="number" name="value" min="1" max="10" value="9" required aria-label="Баға"></div>
+        <div class="col-12"><button class="btn-u w-100"><i class="bi bi-check2"></i>Сақтау</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("tableFilter").addEventListener("input", (e) => {
+  const q = e.target.value.toLowerCase();
+  document.querySelectorAll("#gradesTable tbody tr").forEach((tr) => { tr.style.display = tr.textContent.toLowerCase().includes(q) ? "" : "none"; });
+});
+</script>
+{% endblock %}

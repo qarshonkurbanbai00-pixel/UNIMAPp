@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="kk" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="UNIMAP — {{ site.school_name }} цифрлық мектеп платформасы">
+  <meta name="theme-color" content="#050816">
+  <title>{% block title %}UNIMAP{% endblock %} · {{ site.school_name }}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<canvas id="starfield" aria-hidden="true"></canvas>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ url_for('main.dashboard') }}">
+      <span class="brand-logo"><img src="{{ url_for('static', filename='images/logo.svg') }}" alt=""></span>
+      <span><span class="brand-name">UNIMAP</span><span class="brand-sub d-block">{{ site.school_name }}</span></span>
+    </a>
+    <nav class="nav-scroll" aria-label="Негізгі мәзір">
+      {% for group, items in nav %}
+        <div class="nav-group">{{ group }}</div>
+        {% for endpoint, icon, label in items %}
+          {% set active = request.endpoint == endpoint or (endpoint == 'studio.index' and request.endpoint and request.endpoint.startswith('studio.')) %}
+          <a class="nav-link-u {{ 'active' if active }}" href="{{ url_for(endpoint) }}">
+            <i class="bi {{ icon }}"></i><span>{{ label }}</span>
+            {% if endpoint == 'comms.notifications' and unread_count %}<span class="nav-badge">{{ unread_count }}</span>{% endif %}
+          </a>
+        {% endfor %}
+      {% endfor %}
+    </nav>
+    <div class="sidebar-foot">
+      <div class="d-flex align-items-center gap-2"><span class="badge-demo">DEMO</span> деректер ойдан шығарылған</div>
+    </div>
+  </aside>
+  <div class="backdrop" id="backdrop"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" id="menuToggle" aria-label="Мәзірді ашу"><i class="bi bi-list"></i></button>
+      <div class="search">
+        <i class="bi bi-search"></i>
+        <input class="form-control" id="quickSearch" placeholder="Бөлімді іздеу…  (/)" autocomplete="off" aria-label="Бөлімді іздеу">
+        <div class="search-results" id="searchResults"></div>
+      </div>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <form method="post" action="{{ url_for('main.set_student') }}" class="d-flex align-items-center gap-2" title="DEMO: кімнің атынан көру">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <span class="avatar d-none d-md-inline-grid" style="--c: {{ me.avatar_color }}">{{ me.full_name[:1] }}</span>
+          <select name="student_id" class="form-select form-select-sm who-select" onchange="this.form.submit()" aria-label="DEMO оқушы">
+            {% for s in all_students %}<option value="{{ s.id }}" {{ 'selected' if s.id == me.id }}>{{ s.full_name }} · {{ s.class_name }}</option>{% endfor %}
+          </select>
+        </form>
+        <a class="icon-btn" href="{{ url_for('comms.notifications') }}" aria-label="Хабарламалар">
+          <i class="bi bi-bell"></i>{% if unread_count %}<span class="dot">{{ unread_count }}</span>{% endif %}
+        </a>
+        <a class="icon-btn" href="{{ url_for('studio.index') }}" aria-label="UNIMAP Studio"><i class="bi bi-sliders"></i></a>
+      </div>
+    </header>
+
+    <main class="content">
+      {% if site.announcement %}
+        <div class="announce"><i class="bi bi-megaphone"></i><span>{{ site.announcement }}</span></div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer d-flex flex-wrap justify-content-between gap-2">
+      <span>© {{ site.school_name }} · UNIMAP</span>
+      <span>{{ site.contact_phone }} · {{ site.contact_email }}</span>
+    </footer>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="toast-u {{ cat }}"><i class="bi {{ {'success':'bi-check-circle-fill','danger':'bi-x-circle-fill','warning':'bi-exclamation-triangle-fill'}.get(cat, 'bi-info-circle-fill') }}"></i><span>{{ msg }}</span></div>
+    {% endfor %}
+  {% endwith %}
+</div>
+
+<script>
+  window.UNIMAP = {
+    csrf: "{{ csrf_token }}",
+    nav: {{ nav | tojson }}.flatMap(g => g[1].map(i => ({ group: g[0], endpoint: i[0], icon: i[1], label: i[2] }))),
+    urls: {
+      {% for group, items in nav %}{% for endpoint, icon, label in items %}"{{ endpoint }}": "{{ url_for(endpoint) }}",{% endfor %}{% endfor %}
+    }
+  };
+</script>
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
